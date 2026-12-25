@@ -36,6 +36,48 @@ export const LANDMARKS = [
   { id: "ruins", name: "Sunspire Ruins", kind: "ruins", x: 4380, y: 2520, blurb: "A sun temple the desert is slowly keeping." },
   { id: "hut", name: "Mothfen Hut", kind: "hut", x: 2380, y: 3000, blurb: "The marsh-witch trades in shortcuts and soup." },
   { id: "falls", name: "Veyra Falls", kind: "falls", x: 3520, y: 900, blurb: "Snowmelt thundering into the river's first bend." },
+  { id: "market", name: "Gilded Market", kind: "village", x: 1450, y: 2550, blurb: "Lantern stalls, spice sacks and courier boards." },
+  { id: "farm", name: "Thistledown Farm", kind: "village", x: 2620, y: 1560, blurb: "Thistle honey and the vale's loudest rooster." },
+  { id: "grove", name: "Moonmoth Grove", kind: "shrine", x: 1620, y: 620, blurb: "Moths the size of kites nest in the silver pines." },
+  { id: "docks", name: "Saltwind Docks", kind: "town", x: 1420, y: 3120, blurb: "Salt, tar and gulls with strong opinions." },
+  { id: "aurora", name: "Aurora Steps", kind: "observatory", x: 3780, y: 340, blurb: "Stone steps where the sky performs nightly." },
+  { id: "kiln", name: "Emberglass Kiln", kind: "ruins", x: 3980, y: 2080, blurb: "Glassblowers fired sand into bottled sunsets." },
+  { id: "camp", name: "Willowmere Camp", kind: "hut", x: 2050, y: 2920, blurb: "Fisherfolk mend nets and swap marsh stories." },
+  { id: "crater", name: "Starfall Crater", kind: "ruins", x: 4720, y: 1180, blurb: "A fallen star still warm under the snow-dust." },
+];
+
+// Eight named regions of the vale (six biomes + the Reach and the Coast).
+export const REGIONS = [
+  { id: "port", name: "Port Sable", x: 900, y: 2800 }, { id: "meadow", name: "Lumenford Meadows", x: 2350, y: 1900 },
+  { id: "forest", name: "Elderwood", x: 1050, y: 850 }, { id: "snow", name: "Mount Veyra", x: 4100, y: 650 },
+  { id: "desert", name: "Sunspire Mesa", x: 4300, y: 2550 }, { id: "marsh", name: "Mothfen Marsh", x: 2550, y: 3000 },
+  { id: "reach", name: "Kingsford Reach", x: 3050, y: 2150 }, { id: "coast", name: "Saltwind Coast", x: 1450, y: 3120 },
+];
+
+// Three ways to cross the vale, plus Pip, who insists on coming along.
+export const MOUNTS = [
+  { id: "horse", name: "Dawnstrider", kind: "horse", speed: 330, blurb: "Gallops every road in the vale." },
+  { id: "boat", name: "River Skiff", kind: "boat", speed: 270, blurb: "Sails river, lake and south sea." },
+  { id: "glider", name: "Mothwing Glider", kind: "glider", speed: 445, blurb: "Launches from Moonmoth Grove, soars anywhere." },
+];
+export const COMPANION = { name: "Pip the lantern-moth", blurb: "Lights the road, judges your map folds." };
+
+// Fourteen courier tasks pinned to the guild board: collect, carry, deliver.
+export const TASKS = [
+  { id: "t01", title: "Charts for the Keeper", item: "sealed star-charts", from: "guild", to: "lighthouse", reward: 30 },
+  { id: "t02", title: "Honey for the Market", item: "thistle honey", from: "farm", to: "market", reward: 35 },
+  { id: "t03", title: "Glass for the Observatory", item: "emberglass lenses", from: "kiln", to: "observatory", reward: 55 },
+  { id: "t04", title: "Nets for Saltwind", item: "mended nets", from: "camp", to: "docks", reward: 30 },
+  { id: "t05", title: "Flour for the Camp", item: "miller's flour", from: "windmill", to: "camp", reward: 35 },
+  { id: "t06", title: "Moth-silk for the Witch", item: "moonmoth silk", from: "grove", to: "hut", reward: 45 },
+  { id: "t07", title: "Salt for the Farm", item: "sea salt", from: "docks", to: "farm", reward: 40 },
+  { id: "t08", title: "Star-iron for the Guild", item: "starfall iron", from: "crater", to: "guild", reward: 60 },
+  { id: "t09", title: "Soup for the Shrine", item: "witch's soup", from: "hut", to: "shrine", reward: 40 },
+  { id: "t10", title: "Bridle for the Stables", item: "gilded bridle", from: "market", to: "stable", reward: 25 },
+  { id: "t11", title: "Aurora ink for Lumenford", item: "aurora ink", from: "aurora", to: "village", reward: 50 },
+  { id: "t12", title: "Relic rubbing for Port", item: "ruin rubbings", from: "ruins", to: "port", reward: 55 },
+  { id: "t13", title: "Bridge toll ledger", item: "toll ledger", from: "bridge", to: "guild", reward: 30 },
+  { id: "t14", title: "Falls water for the Kiln", item: "snowmelt flasks", from: "falls", to: "kiln", reward: 45 },
 ];
 
 // Roads: polylines a rider can follow from the harbour to every shard.
@@ -46,6 +88,12 @@ export const ROADS = [
   [[2220, 1980], [2620, 1620], [3050, 1420], [3520, 900], [3980, 660], [4280, 560]],
   [[760, 2820], [560, 3000], [330, 3160]],
   [[1600, 2680], [2050, 2880], [2380, 3000]],
+  [[1180, 2920], [1450, 2550], [1980, 2320]],
+  [[760, 2820], [1100, 3000], [1420, 3120]],
+  [[980, 760], [1320, 680], [1620, 620]],
+  [[2220, 1980], [2620, 1560], [3050, 1420]],
+  [[3300, 2320], [3980, 2080], [4380, 2520]],
+  [[4280, 560], [4720, 1180], [4380, 2520]],
 ];
 
 export const HOUSES = [
@@ -55,6 +103,10 @@ export const HOUSES = [
   // Lumenford
   [2080, 1860, "#b5523c"], [2280, 1840, "#3c6e8f"], [2380, 2020, "#c98a3d"], [2060, 2100, "#4a7d5a"],
   [2260, 2160, "#7a4a8f"],
+  // Gilded Market + Saltwind + farm + camp
+  [1360, 2440, "#c94a3d"], [1540, 2460, "#3c6e8f"], [1380, 2660, "#c98a3d"], [1560, 2640, "#7a4a8f"],
+  [1320, 3020, "#4a7d5a"], [1540, 3040, "#b5523c"], [2540, 1460, "#c98a3d"], [2720, 1480, "#b5523c"],
+  [1980, 2840, "#3c6e8f"], [2140, 3000, "#4a7d5a"],
 ];
 
 export const NPCS = [
@@ -79,6 +131,27 @@ export const NPCS = [
   { id: "astronomer", name: "Astronomer Ilse", role: "folk", x: 4200, y: 640, coat: "#2e3d7a",
     lines: ["The shard up here hums in B-flat. The stars approve.",
             "Wolves guard it, though. They also hum. Less musically."] },
+  { id: "courier", name: "Courier Master Bly", role: "folk", x: 1450, y: 2620, coat: "#a85a2e",
+    lines: ["Fourteen parcels on my board, cartographer. Press E at a pickup, carry it, E to deliver.",
+            "T shows your current task. The vale pays honest couriers well."] },
+  { id: "farmer", name: "Farmer Thistledown", role: "folk", x: 2620, y: 1640, coat: "#6e8a3d",
+    lines: ["Thistle honey, loudest rooster, best view of the river bend.",
+            "Mind the wolves past the farm gate at night."] },
+  { id: "glassblower", name: "Glassblower Sef", role: "folk", x: 3980, y: 2160, coat: "#b56a2e",
+    lines: ["We bottle sunsets here. The observatory buys every lens we fire.",
+            "Rain hisses on the kiln roof like applause."] },
+  { id: "dockmaster", name: "Dockmaster Rue", role: "folk", x: 1420, y: 3060, coat: "#2e6e7a",
+    lines: ["Saltwind Docks: last dry boots before the south sea.",
+            "Your skiff rides the river and the sea both, mind the shallows."] },
+  { id: "mothkeeper", name: "Mothkeeper Lio", role: "folk", x: 1620, y: 700, coat: "#7a5aa8",
+    lines: ["The Mothwing Glider is yours — press F beside it and soar.",
+            "Pip will follow you now. She has adopted you; resistance is futile."] },
+  { id: "campcook", name: "Camp Cook Marta", role: "folk", x: 2050, y: 2980, coat: "#8a4a5a",
+    lines: ["Fish the lake edge with E, cartographer. Soup's on at dusk.",
+            "Fog rolls off the marsh most nights. Follow Pip's light."] },
+  { id: "stargazer", name: "Stargazer Noor", role: "folk", x: 3780, y: 420, coat: "#3d4a8a",
+    lines: ["The Aurora Steps sing when the sky performs. Press N to hurry the night.",
+            "Snow falls soft up here. The crater star still glows east."] },
 ];
 
 export const SHARDS = [
@@ -97,7 +170,7 @@ export const QUESTS = [
 // Shade wolves denning near each shard and along the wild roads.
 export const WOLF_DENS = [
   [880, 860], [1120, 640], [4140, 700], [4420, 420], [4240, 2620], [4520, 2380],
-  [1700, 1400], [3300, 2260], [2500, 3180],
+  [1700, 1400], [3300, 2260], [2500, 3180], [1620, 900], [3980, 1900], [4720, 1400],
 ];
 
 export function mulberry32(seed) {

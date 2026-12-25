@@ -3,10 +3,8 @@
 // for the three Atlas Shards, fighting shade wolves, discovering
 // landmarks and relighting the Beacon of First Light.
 
-import { WORLD, LANDMARKS, NPCS, SHARDS, QUESTS, WOLF_DENS, scatterDecor, isWater, nearBridge, biomeAt } from "./world.js";
-import { VIEW } from "./draw-kit.js";
-import { drawWorld } from "./render.js";
-import { drawHUD, drawAtlas } from "./hud.js";
+import { WORLD, LANDMARKS, NPCS, SHARDS, QUESTS, TASKS, MOUNTS, WOLF_DENS, scatterDecor, isWater, nearBridge, biomeAt } from "./world.js";
+import { VIEW, drawWorld, drawHUD, drawAtlas } from "./render.js";
 import { unlockAudio, sfx } from "./audio.js";
 
 const canvas = document.getElementById("game");
@@ -25,6 +23,10 @@ function freshState() {
       hp: 6, maxhp: 6, stamina: 1, level: 1, xp: 0, coins: 12, mode: "foot",
     },
     horse: { x: 1240, y: 3000, dir: -1 },
+    glider: { x: 1680, y: 660, dir: 1 },
+    companion: { x: 700, y: 2860 },
+    taskIdx: 0, tasksDone: new Set(), carrying: false,
+    weather: "clear", weatherT: 40, fish: 0,
     boat: { x: 700, y: 3260, dir: 1 },
     npcs: NPCS.map((n) => ({ ...n, homeX: n.x, homeY: n.y, phase: Math.random() * 9 })),
     wolves: WOLF_DENS.map(([x, y], i) => ({
@@ -104,6 +106,29 @@ function interact() {
       return;
     }
   }
+  // courier tasks: collect at `from`, deliver at `to`
+  const task = TASKS[S.taskIdx];
+  if (task && !S.tasksDone.has(task.id)) {
+    const from = LANDMARKS.find((l) => l.id === task.from), to = LANDMARKS.find((l) => l.id === task.to);
+    if (!S.carrying && Math.hypot(from.x - p.x, from.y - p.y) < 150) {
+      S.carrying = true; sfx.talk();
+      toast(`📦 ${task.title} — carrying ${task.item} to ${to.name}. Follow the atlas (M).`, 4.5); return;
+    }
+    if (S.carrying && Math.hypot(to.x - p.x, to.y - p.y) < 150) {
+      S.carrying = false; S.tasksDone.add(task.id); p.coins += task.reward; gainXp(40); sfx.coin();
+      burst(to.x, to.y - 30, "#ffe98a", 30, 190);
+      toast(`✅ Delivered! ${task.title} · +${task.reward} coins · tasks ${S.tasksDone.size}/${TASKS.length}`, 4.5);
+      while (S.taskIdx < TASKS.length && S.tasksDone.has(TASKS[S.taskIdx].id)) S.taskIdx++;
+      return;
+    }
+  }
+  // fishing at any water's edge
+  if (p.mode === "foot" && (isWater(p.x + 70, p.y) || isWater(p.x - 70, p.y) || isWater(p.x, p.y + 70) || isWater(p.x, p.y - 70))) {
+    S.fish++; const kinds = ["silver dace", "lantern carp", "mothfen eel", "gilded perch"];
+    floater(p.x, p.y - 70, `🎣 ${kinds[S.fish % kinds.length]}! (${S.fish})`, "#bfe8ff");
+    sfx.splash(); gainXp(12); if (S.fish % 5 === 0) { p.coins += 25; toast("🎣 Five fish — Marta pays 25 coins for the catch."); }
+    return;
+  }
   const npc = nearestNpc();
   if (npc) { S.dialog = { npc, line: 0 }; sfx.talk(); return; }
   if (S.questIdx === 2 && Math.hypot(330 - p.x, 3160 - p.y) < 190) { lightBeacon(); return; }
@@ -123,6 +148,11 @@ function lightBeacon() {
 
 function toggleMount() {
   const p = S.player;
+  if (p.mode === "glider") {
+    if (isWater(p.x, p.y) && !nearBridge(p.x, p.y)) { toast("No landing on open water — glide to shore first."); return; }
+    p.mode = "foot"; S.glider.x = p.x - 40 * p.dir; S.glider.y = p.y + 24; S.glider.dir = p.dir;
+    toast("You fold the Mothwing's wings. Pip applauds, silently."); return;
+  }
   if (p.mode === "horse") {
     p.mode = "foot"; S.horse.x = p.x - 46 * p.dir; S.horse.y = p.y + 18; S.horse.dir = p.dir;
     toast("You slip from Dawnstrider's saddle. She grazes, unimpressed.");
@@ -156,7 +186,10 @@ function toggleMount() {
     sfx.splash();
     return;
   }
-  toast("No horse or boat near. Dawnstrider waits at the stables, the boat at Port Sable dock.", 3.6);
+  if (Math.hypot(S.glider.x - p.x, S.glider.y - p.y) < 150) {
+    p.mode = "glider"; toast("🦋 Mothwing Glider — soar anywhere, Shift to dive fast, F to land."); sfx.hoof(); return;
+  }
+  toast("No mount near. Dawnstrider at the stables, skiff at Port Sable, glider at Moonmoth Grove.", 3.6);
 }
 
 function swingStaff() {
@@ -187,6 +220,9 @@ addEventListener("keydown", (e) => {
   if (k === "m") S.atlas = !S.atlas;
   if (k === "escape") { S.atlas = false; S.help = false; S.dialog = null; }
   if (k === "h") S.help = !S.help;
+  if (k === "n" && S.started) { S.dayT = (S.dayT + 0.25) % 1; toast("🌙 Time hurries on over the vale…"); }
+  if (k === "t" && S.started) { const tk = TASKS[S.taskIdx];
+    toast(tk ? `📦 Task ${S.tasksDone.size + 1}/${TASKS.length}: ${tk.title} — ${S.carrying ? "deliver to " + LANDMARKS.find((l) => l.id === tk.to).name : "collect at " + LANDMARKS.find((l) => l.id === tk.from).name}` : "📦 All 14 courier tasks delivered!", 4); }
   if (k === "e" && S.started) interact();
   if (k === "f" && S.started) toggleMount();
   if (k === " " && S.started) swingStaff();
@@ -220,13 +256,14 @@ function step(dt, t) {
     const sprint = (S.keys.has("shift")) && p.stamina > 0.02;
     if (moving) {
       const len = Math.hypot(dx, dy); dx /= len; dy /= len;
-      const base = p.mode === "horse" ? 330 : p.mode === "boat" ? 270 : 215;
+      const base = p.mode === "glider" ? 445 : p.mode === "horse" ? 330 : p.mode === "boat" ? 270 : 215;
       const speed = base * (sprint ? 1.62 : 1);
       if (sprint) p.stamina = Math.max(0, p.stamina - dt * (p.mode === "foot" ? 0.24 : 0.1));
       const nx = Math.max(50, Math.min(WORLD.w - 50, p.x + dx * speed * dt));
       const ny = Math.max(60, Math.min(WORLD.h - 40, p.y + dy * speed * dt));
       const water = isWater(nx, ny) && !nearBridge(nx, ny);
-      if (p.mode === "boat") {
+      if (p.mode === "glider") { p.x = nx; p.y = ny; }
+      else if (p.mode === "boat") {
         if (water || ny > 3180) { p.x = nx; p.y = ny; }
         else if (S.splashCd <= 0) { toast("Shallows! Sail the deep water, or press F to go ashore."); S.splashCd = 3; }
       } else if (!water) { p.x = nx; p.y = ny; }
@@ -263,6 +300,15 @@ function step(dt, t) {
     S.dusk = Math.max(0, Math.min(0.85, 0.42 - sun * 0.62)) * (S.beaconLit ? 0.8 : 1);
   }
 
+  // weather rolls in by region; Pip the lantern-moth follows
+  S.weatherT -= dt;
+  if (S.weatherT <= 0) { S.weatherT = 70 + Math.random() * 50;
+    const b = biomeAt(p.x, p.y).id;
+    S.weather = b === "snow" ? "snow" : b === "marsh" ? "fog" : ["clear", "clear", "rain", "fog"][Math.floor(Math.random() * 4)];
+    if (S.started) toast(S.weather === "rain" ? "🌧 Rain sweeps the vale." : S.weather === "snow" ? "❄ Snowfall over Mount Veyra." : S.weather === "fog" ? "🌫 Marsh fog thickens — follow Pip's light." : "☀ The sky clears over Sablewood.", 3);
+  }
+  { const c = S.companion, tx = p.x - p.dir * 54, ty = p.y - 74 + Math.sin(t * 3.1) * 10;
+    c.x += (tx - c.x) * Math.min(1, dt * 3.2); c.y += (ty - c.y) * Math.min(1, dt * 3.2); }
   // NPCs amble around home
   for (const n of S.npcs) {
     n.x = n.homeX + Math.sin(t * 0.24 + n.phase) * 44;
@@ -277,7 +323,7 @@ function step(dt, t) {
     let tx = w.homeX + Math.sin(t * 0.4 + w.seed) * 130;
     let ty = w.homeY + Math.cos(t * 0.33 + w.seed) * 90;
     let speed = 62;
-    if (S.started && d < 330 && p.mode !== "boat") { tx = p.x; ty = p.y + 10; speed = 168; }
+    if (S.started && d < 330 && p.mode !== "boat" && p.mode !== "glider") { tx = p.x; ty = p.y + 10; speed = 168; }
     if (d > 52 || speed === 62) {
       const a = Math.atan2(ty - w.y, tx - w.x);
       const nx = w.x + Math.cos(a) * speed * dt, ny = w.y + Math.sin(a) * speed * dt;
@@ -285,7 +331,7 @@ function step(dt, t) {
       if (Math.cos(a)) w.dir = Math.sign(Math.cos(a));
       w.anim += dt * (speed > 100 ? 13 : 7);
     }
-    if (S.started && d < 58 && w.biteCd <= 0 && p.mode !== "boat") {
+    if (S.started && d < 58 && w.biteCd <= 0 && p.mode !== "boat" && p.mode !== "glider") {
       w.biteCd = 1.15; p.hp -= 0.5; p.hurt = 1; sfx.hurt();
       floater(p.x, p.y - 84, "Ouch! −½♥", "#ff8a7a");
       if (p.hp <= 0) {
@@ -334,49 +380,52 @@ function step(dt, t) {
 // ------------------------------------------------------------ screenshot poses
 function applyShot(pose) {
   const p = S.player;
-  S.started = true; S.elapsed = 99; // past the intro plate, unless the pose says otherwise
+  S.started = true;
   if (pose === "cover") {
-    // Port Sable harbour at golden morning: guild town, lighthouse,
-    // Dawnstrider waiting, the boat at the dock, sea below, and the
-    // gold route running east to the next shard. The intro plate
-    // (first seconds of a survey) names the game over the world.
-    p.x = 770; p.y = 3040; p.dir = 1; p.walk = 1.4; S.heading = 0.5; S.dusk = 0.08; S.dayT = 0.12;
-    S.horse.x = 1030; S.horse.y = 3090; S.horse.dir = -1;
-    S.boat.x = 560; S.boat.y = 3330; S.boat.dir = 1;
+    // Port Sable market at golden morning: town, guild, harbour, route
+    p.x = 800; p.y = 2890; p.dir = 1; S.heading = 0.5; S.dusk = 0.12;
     S.questIdx = 1; S.shards[0].taken = true;
     S.discovered = new Set(["port", "guild", "stable", "lighthouse"]);
-    S.motesGot = 3; p.coins = 48; p.level = 3; p.xp = 240; S.elapsed = 1;
+    S.motesGot = 3; p.coins = 48; p.level = 3; p.xp = 240;
+    S.tasksDone = new Set(TASKS.slice(0, 5).map((x) => x.id)); S.taskIdx = 5; S.carrying = true; S.fish = 3;
+    S.companion = { x: p.x - 56, y: p.y - 84 };
+    S.banner = { title: "Port Sable", life: 99 };
+    S.toast = { s: "◆ Elderwood Shard recovered — Atlas Shards 1/3 · the road east calls", life: 99 };
   } else if (pose === "map") {
     p.x = 2220; p.y = 2050; p.dir = 1; S.heading = 1.1; S.dusk = 0.05;
     S.questIdx = 1; S.shards[0].taken = true;
     S.discovered = new Set(LANDMARKS.map((l) => l.id));
-    S.atlas = true;
+    S.tasksDone = new Set(TASKS.slice(0, 9).map((x) => x.id)); S.taskIdx = 9; S.carrying = true; S.motesGot = 8; S.fish = 6;
+    p.coins = 214; p.level = 6; p.xp = 512; S.atlas = true;
   } else if (pose === "vehicle") {
     // galloping Kingsford Bridge toward Lumenford, river below
-    p.x = 2720; p.y = 2110; p.dir = 1; p.mode = "horse"; p.walk = 2.2; S.heading = 1.35; S.dusk = 0.18;
+    p.x = 2720; p.y = 2110; p.dir = 1; p.mode = "glider"; S.weather = "rain"; p.walk = 2.2; S.heading = 1.35; S.dusk = 0.18;
     S.questIdx = 1; S.shards[0].taken = true;
     S.discovered = new Set(["port", "guild", "stable", "village", "windmill", "bridge"]);
     S.motesGot = 5; p.coins = 73; p.level = 4; p.xp = 355;
-    S.dayT = 0.3;
-    S.toast = { s: "🐴 Dawnstrider at the gallop — Sunspire Ruins lie east", life: 99 };
+    S.banner = { title: "Kingsford Bridge", life: 99 };
+    S.tasksDone = new Set(TASKS.slice(0, 7).map((x) => x.id)); S.taskIdx = 7; S.carrying = true; S.companion = { x: p.x - 70, y: p.y - 110 };
+    S.toast = { s: "🦋 Mothwing Glider over Kingsford Bridge in the rain — 3 mounts · 14 tasks · Pip aboard", life: 99 };
     for (let i = 0; i < 16; i++)
       S.particles.push({ x: p.x - 60 - i * 17, y: p.y + 54 + (i % 3) * 7, vx: 0, vy: 0, r: 5 + (i % 4), colour: "rgba(220,192,132,.75)", life: 99 });
   } else if (pose === "task") {
-    // the Sunspire Ruins at golden dusk: the desert shard in its
-    // sun temple, shade wolves closing in, staff mid-swing
-    p.x = 4260; p.y = 2610; p.dir = 1; p.swing = 0.72; S.heading = 0.9; S.dusk = 0.3; S.dayT = 0.74;
-    S.questIdx = 1; S.shards[0].taken = true;
-    S.discovered = new Set(["port", "guild", "stable", "lighthouse", "village", "windmill", "bridge", "shrine", "ruins"]);
-    S.motesGot = 6; p.coins = 88; p.level = 4; p.xp = 372; p.hp = 5;
-    S.wolves[4].x = 4490; S.wolves[4].y = 2640; S.wolves[4].dir = -1; S.wolves[4].hp = 2; S.wolves[4].anim = 2.4;
-    S.wolves[5].x = 4170; S.wolves[5].y = 2410; S.wolves[5].dir = 1; S.wolves[5].anim = 4.1;
-    S.toast = { s: "◆ Sunspire Shard — drive off its wolves, then press E", life: 99 };
+    // the Elderwood Shrine at dusk: shard, wolves, the task being done
+    p.x = 918; p.y = 872; p.dir = 1; p.swing = 0.72; S.heading = 0.3; S.dusk = 0.42;
+    S.questIdx = 1;
+    S.discovered = new Set(["port", "guild", "stable", "forest", "shrine", "village"]);
+    S.motesGot = 4; p.coins = 61; p.level = 3; p.xp = 268; p.hp = 5;
+    S.wolves[0].x = 1064; S.wolves[0].y = 856; S.wolves[0].dir = -1; S.wolves[0].hp = 2; S.wolves[0].anim = 2.4;
+    S.wolves[1].x = 820; S.wolves[1].y = 700; S.wolves[1].dir = 1; S.wolves[1].anim = 4.1;
+    S.weather = "fog"; S.dusk = 0.66; S.companion = { x: p.x - 56, y: p.y - 88 };
+    S.tasksDone = new Set(TASKS.slice(0, 4).map((x) => x.id)); S.taskIdx = 4; S.carrying = true;
+    S.banner = { title: "Elderwood Shrine", life: 99 };
+    S.toast = { s: "◆ The Elderwood Shard — drive off its shade wolves, then press E", life: 99 };
     for (let i = 0; i < 20; i++)
-      S.particles.push({ x: 4380 + Math.cos(i * 2.2) * (40 + i * 4), y: 2400 + Math.sin(i * 2.2) * 34, vx: 0, vy: 0, r: 3.6, colour: "#f2b04a", life: 99 });
+      S.particles.push({ x: 980 + Math.cos(i * 2.2) * (40 + i * 4), y: 700 + Math.sin(i * 2.2) * 34, vx: 0, vy: 0, r: 3.6, colour: "#57d98a", life: 99 });
   }
   S.cam.x = Math.max(0, Math.min(WORLD.w - VIEW.w, p.x - VIEW.w / 2 + p.dir * 70));
   S.cam.y = Math.max(0, Math.min(WORLD.h - VIEW.h, p.y - VIEW.h / 2 - 30));
-  if (pose === "task") S.cam.y = Math.max(0, S.cam.y - 70);
+  if (pose === "task") S.cam.y = Math.max(0, S.cam.y - 130);
   if (pose === "cover") S.cam.y = Math.min(WORLD.h - VIEW.h, S.cam.y + 60);
 }
 if (SHOT) applyShot(SHOT);
@@ -392,7 +441,7 @@ function frame(now) {
     // pinned poses still breathe: water, windmill, shard glow
     S.cam.x = Math.max(0, Math.min(WORLD.w - VIEW.w, S.player.x - VIEW.w / 2 + S.player.dir * 70));
     S.cam.y = Math.max(0, Math.min(WORLD.h - VIEW.h, S.player.y - VIEW.h / 2 - 30));
-    if (SHOT === "task") S.cam.y = Math.max(0, S.cam.y - 70);
+    if (SHOT === "task") S.cam.y = Math.max(0, S.cam.y - 130);
     if (SHOT === "cover") S.cam.y = Math.min(WORLD.h - VIEW.h, S.cam.y + 60);
   }
   drawWorld(ctx, S, t);
