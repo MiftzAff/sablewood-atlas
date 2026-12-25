@@ -4,7 +4,9 @@
 // landmarks and relighting the Beacon of First Light.
 
 import { WORLD, LANDMARKS, NPCS, SHARDS, QUESTS, WOLF_DENS, scatterDecor, isWater, nearBridge, biomeAt } from "./world.js";
-import { VIEW, drawWorld, drawHUD, drawAtlas } from "./render.js";
+import { VIEW } from "./draw-kit.js";
+import { drawWorld } from "./render.js";
+import { drawHUD, drawAtlas } from "./hud.js";
 import { unlockAudio, sfx } from "./audio.js";
 
 const canvas = document.getElementById("game");
@@ -332,15 +334,18 @@ function step(dt, t) {
 // ------------------------------------------------------------ screenshot poses
 function applyShot(pose) {
   const p = S.player;
-  S.started = true;
+  S.started = true; S.elapsed = 99; // past the intro plate, unless the pose says otherwise
   if (pose === "cover") {
-    // Port Sable market at golden morning: town, guild, harbour, route
-    p.x = 800; p.y = 2890; p.dir = 1; S.heading = 0.5; S.dusk = 0.12;
+    // Port Sable harbour at golden morning: guild town, lighthouse,
+    // Dawnstrider waiting, the boat at the dock, sea below, and the
+    // gold route running east to the next shard. The intro plate
+    // (first seconds of a survey) names the game over the world.
+    p.x = 770; p.y = 3040; p.dir = 1; p.walk = 1.4; S.heading = 0.5; S.dusk = 0.08; S.dayT = 0.12;
+    S.horse.x = 1030; S.horse.y = 3090; S.horse.dir = -1;
+    S.boat.x = 560; S.boat.y = 3330; S.boat.dir = 1;
     S.questIdx = 1; S.shards[0].taken = true;
     S.discovered = new Set(["port", "guild", "stable", "lighthouse"]);
-    S.motesGot = 3; p.coins = 48; p.level = 3; p.xp = 240;
-    S.banner = { title: "Port Sable", life: 99 };
-    S.toast = { s: "◆ Elderwood Shard recovered — Atlas Shards 1/3 · the road east calls", life: 99 };
+    S.motesGot = 3; p.coins = 48; p.level = 3; p.xp = 240; S.elapsed = 1;
   } else if (pose === "map") {
     p.x = 2220; p.y = 2050; p.dir = 1; S.heading = 1.1; S.dusk = 0.05;
     S.questIdx = 1; S.shards[0].taken = true;
@@ -352,26 +357,26 @@ function applyShot(pose) {
     S.questIdx = 1; S.shards[0].taken = true;
     S.discovered = new Set(["port", "guild", "stable", "village", "windmill", "bridge"]);
     S.motesGot = 5; p.coins = 73; p.level = 4; p.xp = 355;
-    S.banner = { title: "Kingsford Bridge", life: 99 };
-    S.toast = { s: "🐴 Dawnstrider at the gallop — next shard: the Sunspire Ruins, east", life: 99 };
+    S.dayT = 0.3;
+    S.toast = { s: "🐴 Dawnstrider at the gallop — Sunspire Ruins lie east", life: 99 };
     for (let i = 0; i < 16; i++)
       S.particles.push({ x: p.x - 60 - i * 17, y: p.y + 54 + (i % 3) * 7, vx: 0, vy: 0, r: 5 + (i % 4), colour: "rgba(220,192,132,.75)", life: 99 });
   } else if (pose === "task") {
-    // the Elderwood Shrine at dusk: shard, wolves, the task being done
-    p.x = 918; p.y = 872; p.dir = 1; p.swing = 0.72; S.heading = 0.3; S.dusk = 0.42;
-    S.questIdx = 1;
-    S.discovered = new Set(["port", "guild", "stable", "forest", "shrine", "village"]);
-    S.motesGot = 4; p.coins = 61; p.level = 3; p.xp = 268; p.hp = 5;
-    S.wolves[0].x = 1064; S.wolves[0].y = 856; S.wolves[0].dir = -1; S.wolves[0].hp = 2; S.wolves[0].anim = 2.4;
-    S.wolves[1].x = 820; S.wolves[1].y = 700; S.wolves[1].dir = 1; S.wolves[1].anim = 4.1;
-    S.banner = { title: "Elderwood Shrine", life: 99 };
-    S.toast = { s: "◆ The Elderwood Shard — drive off its shade wolves, then press E", life: 99 };
+    // the Sunspire Ruins at golden dusk: the desert shard in its
+    // sun temple, shade wolves closing in, staff mid-swing
+    p.x = 4260; p.y = 2610; p.dir = 1; p.swing = 0.72; S.heading = 0.9; S.dusk = 0.3; S.dayT = 0.74;
+    S.questIdx = 1; S.shards[0].taken = true;
+    S.discovered = new Set(["port", "guild", "stable", "lighthouse", "village", "windmill", "bridge", "shrine", "ruins"]);
+    S.motesGot = 6; p.coins = 88; p.level = 4; p.xp = 372; p.hp = 5;
+    S.wolves[4].x = 4490; S.wolves[4].y = 2640; S.wolves[4].dir = -1; S.wolves[4].hp = 2; S.wolves[4].anim = 2.4;
+    S.wolves[5].x = 4170; S.wolves[5].y = 2410; S.wolves[5].dir = 1; S.wolves[5].anim = 4.1;
+    S.toast = { s: "◆ Sunspire Shard — drive off its wolves, then press E", life: 99 };
     for (let i = 0; i < 20; i++)
-      S.particles.push({ x: 980 + Math.cos(i * 2.2) * (40 + i * 4), y: 700 + Math.sin(i * 2.2) * 34, vx: 0, vy: 0, r: 3.6, colour: "#57d98a", life: 99 });
+      S.particles.push({ x: 4380 + Math.cos(i * 2.2) * (40 + i * 4), y: 2400 + Math.sin(i * 2.2) * 34, vx: 0, vy: 0, r: 3.6, colour: "#f2b04a", life: 99 });
   }
   S.cam.x = Math.max(0, Math.min(WORLD.w - VIEW.w, p.x - VIEW.w / 2 + p.dir * 70));
   S.cam.y = Math.max(0, Math.min(WORLD.h - VIEW.h, p.y - VIEW.h / 2 - 30));
-  if (pose === "task") S.cam.y = Math.max(0, S.cam.y - 130);
+  if (pose === "task") S.cam.y = Math.max(0, S.cam.y - 70);
   if (pose === "cover") S.cam.y = Math.min(WORLD.h - VIEW.h, S.cam.y + 60);
 }
 if (SHOT) applyShot(SHOT);
@@ -387,7 +392,7 @@ function frame(now) {
     // pinned poses still breathe: water, windmill, shard glow
     S.cam.x = Math.max(0, Math.min(WORLD.w - VIEW.w, S.player.x - VIEW.w / 2 + S.player.dir * 70));
     S.cam.y = Math.max(0, Math.min(WORLD.h - VIEW.h, S.player.y - VIEW.h / 2 - 30));
-    if (SHOT === "task") S.cam.y = Math.max(0, S.cam.y - 130);
+    if (SHOT === "task") S.cam.y = Math.max(0, S.cam.y - 70);
     if (SHOT === "cover") S.cam.y = Math.min(WORLD.h - VIEW.h, S.cam.y + 60);
   }
   drawWorld(ctx, S, t);
