@@ -55,8 +55,16 @@ placement, quest targets, roads, river and seeded decor.
 
 - `game/js/world.js` — the vale as data: biomes, river, landmarks,
   roads, NPCs, shards, quests, seeded decor (pure, tested)
-- `game/js/render.js` — terrain, structures, actors, HUD, minimap,
-  parchment atlas; every screenshot is a real frame of this renderer
+- `game/js/terrain.js` — biome fields, river/sea, roads, houses and
+  the twelve landmark structures with their name plaques
+- `game/js/actors.js` — cartographer, Dawnstrider, boat, shade
+  wolves and the seven folk, with name plates
+- `game/js/hud.js` — quest tracker, compass, minimap, vitals,
+  dialogue, handbook, title/First Light screens, parchment atlas
+- `game/js/render.js` — one frame composed in depth order; every
+  screenshot is a real frame of this renderer at a pinned pose
+- `game/js/draw-kit.js` — shared canvas vocabulary: palette, panels,
+  serif text, shadows
 - `game/js/main.js` — movement on foot/horse/boat, quests, dialogue,
   shade-wolf combat, discovery, day cycle, screenshot poses
 - `game/js/audio.js` — procedural WebAudio theme and effects
