@@ -5,12 +5,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   WORLD, BIOMES, LANDMARKS, ROADS, NPCS, SHARDS, QUESTS,
-  scatterDecor, isWater, nearBridge, biomeAt, riverDistance,
-} from "../game/js/world.js";
+  scatterDecor, isWater, nearBridge, biomeAt, riverDistance, TASKS, REGIONS, MOUNTS, COMPANION } from "../game/js/world.js";
 
-test("the vale has six biomes and twelve named landmarks", () => {
+test("the vale has six biomes and twenty named landmarks", () => {
   assert.equal(BIOMES.length, 6);
-  assert.equal(LANDMARKS.length, 12);
+  assert.equal(LANDMARKS.length, 20);
   const kinds = new Set(LANDMARKS.map((l) => l.kind));
   for (const k of ["town", "lighthouse", "guild", "stable", "village", "windmill", "bridge", "shrine", "observatory", "ruins", "hut", "falls"])
     assert.ok(kinds.has(k), `missing landmark kind ${k}`);
@@ -63,4 +62,16 @@ test("seeded decor is dense and deterministic", () => {
   assert.equal(a.motes.length, 12);
   assert.ok(a.lamps.length > 30, "roads are lamp-lit");
   for (const m of a.motes) assert.ok(m.x > 0 && m.x < WORLD.w && m.y > 0 && m.y < WORLD.h);
+});
+
+test("eight regions, fourteen courier tasks, three mounts, one moth", () => {
+  assert.equal(REGIONS.length, 8);
+  assert.equal(TASKS.length, 14);
+  assert.equal(MOUNTS.length, 3);
+  assert.ok(COMPANION.name.includes("Pip"));
+  const ids = new Set(LANDMARKS.map((l) => l.id));
+  for (const t of TASKS) { assert.ok(ids.has(t.from), t.id); assert.ok(ids.has(t.to), t.id); assert.ok(t.reward > 0); assert.notEqual(t.from, t.to); }
+  assert.equal(new Set(TASKS.map((t) => t.id)).size, 14);
+  assert.ok(NPCS.length >= 14);
+  for (const lm of LANDMARKS) assert.ok(!isWater(lm.x, lm.y) || ["bridge","hut","falls"].includes(lm.id), lm.name);
 });
